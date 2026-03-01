@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORGEFIT — AI Workout Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0e8;
+    --cream: #ede8dc;
+    --orange: #ff4d1c;
+    --orange-dim: #c83710;
+    --gray: #2a2a2a;
+    --gray-light: #3d3d3d;
+    --text-muted: #888;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 3rem;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid #1f1f1f;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.08em;
+    color: var(--white);
+  }
+  .logo span { color: var(--orange); }
+  nav ul { list-style: none; display: flex; gap: 2.5rem; }
+  nav ul a {
+    color: var(--text-muted); text-decoration: none; font-size: 0.85rem;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  nav ul a:hover { color: var(--white); }
+  .nav-cta {
+    background: var(--orange); color: var(--black) !important;
+    padding: 0.55rem 1.4rem; border-radius: 2px;
+    font-weight: 500 !important;
+    transition: background 0.2s !important;
+  }
+  .nav-cta:hover { background: var(--orange-dim) !important; color: var(--white) !important; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 8rem 3rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 70% 50%, rgba(255,77,28,0.12) 0%, transparent 65%);
+    pointer-events: none;
+  }
+  .hero-text { position: relative; z-index: 1; }
+  .hero-tag {
+    display: inline-block;
+    border: 1px solid var(--orange);
+    color: var(--orange);
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.9rem;
+    margin-bottom: 1.8rem;
+    border-radius: 2px;
+    animation: fadeUp 0.6s ease both;
+  }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4.5rem, 8vw, 8rem);
+    line-height: 0.92;
+    letter-spacing: 0.02em;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.7s 0.1s ease both;
+  }
+  h1 em { color: var(--orange); font-style: normal; }
+  .hero-sub {
+    font-size: 1.05rem; color: var(--text-muted); line-height: 1.7;
+    max-width: 430px; margin-bottom: 2.5rem;
+    animation: fadeUp 0.7s 0.2s ease both;
+  }
+  .hero-btns { display: flex; gap: 1rem; animation: fadeUp 0.7s 0.3s ease both; }
+  .btn-primary {
+    background: var(--orange); color: var(--black);
+    border: none; padding: 0.9rem 2.2rem; font-size: 0.9rem;
+    font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: 2px; cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .btn-primary:hover { background: var(--orange-dim); transform: translateY(-2px); }
+  .btn-ghost {
+    background: transparent; color: var(--white);
+    border: 1px solid #333; padding: 0.9rem 2.2rem; font-size: 0.9rem;
+    font-weight: 300; letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: 2px; cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .btn-ghost:hover { border-color: var(--white); transform: translateY(-2px); }
+
+  .hero-stats {
+    display: flex; gap: 2.5rem; margin-top: 3.5rem;
+    padding-top: 2rem; border-top: 1px solid #1f1f1f;
+    animation: fadeUp 0.7s 0.4s ease both;
+  }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.5rem; color: var(--white); line-height: 1;
+  }
+  .stat-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.2rem; }
+
+  /* WORKOUT GENERATOR PANEL */
+  .generator-panel {
+    background: var(--gray);
+    border: 1px solid #2f2f2f;
+    border-radius: 4px;
+    padding: 2rem;
+    margin-left: 3rem;
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+  .panel-header {
+    font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--text-muted);
+    margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .panel-header::before {
+    content: ''; display: inline-block;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--orange);
+    animation: pulse 1.5s infinite;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+  select, input {
+    background: #111; border: 1px solid #333; color: var(--white);
+    padding: 0.7rem 0.9rem; font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; border-radius: 2px; outline: none;
+    transition: border-color 0.2s;
+    cursor: pointer;
+  }
+  select:focus, input:focus { border-color: var(--orange); }
+  select option { background: #111; }
+  .generate-btn {
+    width: 100%; margin-top: 1rem;
+    background: var(--orange); color: var(--black);
+    border: none; padding: 1rem; font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem; letter-spacing: 0.1em;
+    border-radius: 2px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .generate-btn:hover { background: var(--orange-dim); color: var(--white); }
+
+  .workout-result {
+    margin-top: 1.5rem;
+    border-top: 1px solid #2f2f2f;
+    padding-top: 1.5rem;
+    display: none;
+  }
+  .workout-result.active { display: block; animation: fadeUp 0.4s ease both; }
+  .exercise-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+  .exercise-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #111; padding: 0.7rem 1rem; border-radius: 2px;
+    border-left: 3px solid var(--orange);
+    font-size: 0.88rem;
+  }
+  .exercise-item span:last-child { color: var(--orange); font-weight: 500; font-size: 0.78rem; }
+  .result-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem; letter-spacing: 0.05em;
+    margin-bottom: 0.8rem; color: var(--orange);
+  }
+
+  /* FEATURES */
+  .features {
+    padding: 7rem 3rem;
+    position: relative;
+  }
+  .section-label {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--orange); margin-bottom: 0.8rem;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 5vw, 5rem);
+    line-height: 0.95; margin-bottom: 1rem;
+  }
+  .features-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px; margin-top: 4rem;
+    border: 1.5px solid #1f1f1f;
+    border-radius: 4px; overflow: hidden;
+  }
+  .feature-card {
+    background: #111; padding: 2.5rem;
+    transition: background 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .feature-card:hover { background: #161616; }
+  .feature-card::after {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 0; height: 2px; background: var(--orange);
+    transition: width 0.3s;
+  }
+  .feature-card:hover::after { width: 100%; }
+  .feature-icon {
+    font-size: 2rem; margin-bottom: 1.2rem;
+    display: block;
+  }
+  .feature-card h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem; letter-spacing: 0.05em; margin-bottom: 0.7rem;
+  }
+  .feature-card p { color: var(--text-muted); font-size: 0.9rem; line-height: 1.65; }
+
+  /* HOW IT WORKS */
+  .how {
+    padding: 7rem 3rem;
+    background: #0d0d0d;
+  }
+  .steps {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 2rem; margin-top: 4rem; position: relative;
+  }
+  .steps::before {
+    content: ''; position: absolute;
+    top: 2rem; left: 8%; right: 8%;
+    height: 1px; background: linear-gradient(to right, transparent, #333, transparent);
+  }
+  .step { text-align: center; }
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem; color: #1f1f1f;
+    line-height: 1; position: relative; z-index: 1;
+  }
+  .step-icon {
+    font-size: 2rem; margin: -0.5rem 0 1rem;
+    display: block; position: relative; z-index: 1;
+  }
+  .step h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem; letter-spacing: 0.05em;
+    margin-bottom: 0.6rem;
+  }
+  .step p { color: var(--text-muted); font-size: 0.85rem; line-height: 1.6; }
+
+  /* PRICING */
+  .pricing {
+    padding: 7rem 3rem;
+  }
+  .pricing-header { max-width: 520px; }
+  .toggle-wrapper {
+    display: flex; align-items: center; gap: 1rem;
+    margin-top: 2rem; font-size: 0.85rem;
+  }
+  .toggle {
+    width: 48px; height: 26px; background: #2a2a2a;
+    border-radius: 13px; position: relative; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--orange); }
+  .toggle::after {
+    content: ''; position: absolute;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: white; top: 3px; left: 3px;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(22px); }
+  .save-badge {
+    background: var(--orange); color: var(--black);
+    font-size: 0.7rem; font-weight: 500; letter-spacing: 0.05em;
+    padding: 0.15rem 0.5rem; border-radius: 2px; text-transform: uppercase;
+  }
+
+  .plans {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px; margin-top: 3.5rem;
+    background: #1f1f1f; border-radius: 4px; overflow: hidden;
+  }
+  .plan {
+    background: #111; padding: 2.5rem;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s;
+  }
+  .plan:hover { transform: translateY(-3px); }
+  .plan.featured {
+    background: #161616;
+    border: 1.5px solid var(--orange);
+    border-radius: 2px;
+    margin: -1.5px;
+  }
+  .plan-badge {
+    position: absolute; top: 1.5rem; right: 1.5rem;
+    background: var(--orange); color: var(--black);
+    font-size: 0.65rem; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.08em; padding: 0.2rem 0.6rem; border-radius: 2px;
+  }
+  .plan-name {
+    font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--text-muted); margin-bottom: 1.2rem;
+  }
+  .plan-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem; line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+  .plan-price sup { font-size: 1.8rem; vertical-align: top; margin-top: 0.5rem; }
+  .plan-period { color: var(--text-muted); font-size: 0.82rem; margin-bottom: 2rem; }
+  .plan-desc { color: var(--text-muted); font-size: 0.85rem; line-height: 1.6; margin-bottom: 2rem; }
+  .plan-features { list-style: none; display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 2rem; }
+  .plan-features li {
+    display: flex; align-items: center; gap: 0.65rem;
+    font-size: 0.88rem; color: #ccc;
+  }
+  .plan-features li::before {
+    content: '✓'; color: var(--orange); font-weight: 700;
+    font-size: 0.8rem; flex-shrink: 0;
+  }
+  .plan-features li.no { color: var(--text-muted); }
+  .plan-features li.no::before { content: '×'; color: #444; }
+  .plan-btn {
+    width: 100%; padding: 0.85rem;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem;
+    letter-spacing: 0.1em; border-radius: 2px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .plan-btn.outline {
+    background: transparent; border: 1px solid #333; color: var(--white);
+  }
+  .plan-btn.outline:hover { border-color: var(--white); }
+  .plan-btn.solid {
+    background: var(--orange); border: none; color: var(--black);
+  }
+  .plan-btn.solid:hover { background: var(--orange-dim); color: var(--white); }
+
+  /* TESTIMONIALS */
+  .testimonials {
+    padding: 7rem 3rem;
+    background: #0d0d0d;
+  }
+  .testi-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px; margin-top: 3.5rem;
+    background: #1f1f1f; border-radius: 4px; overflow: hidden;
+  }
+  .testi-card {
+    background: #111; padding: 2.5rem;
+  }
+  .stars { color: var(--orange); font-size: 0.9rem; margin-bottom: 1rem; }
+  .testi-text { font-size: 0.9rem; line-height: 1.7; color: #bbb; margin-bottom: 1.5rem; font-style: italic; }
+  .testi-author { display: flex; align-items: center; gap: 0.8rem; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--orange), #ff8a5b);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 500; font-size: 0.85rem; color: var(--black);
+  }
+  .author-name { font-size: 0.85rem; font-weight: 500; }
+  .author-role { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* CTA */
+  .cta-section {
+    padding: 7rem 3rem;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .cta-section::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(255,77,28,0.15) 0%, transparent 65%);
+  }
+  .cta-section h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 6vw, 6rem);
+    line-height: 0.95; margin-bottom: 1.5rem;
+    position: relative;
+  }
+  .cta-section p {
+    color: var(--text-muted); max-width: 480px;
+    margin: 0 auto 2.5rem; font-size: 1rem; line-height: 1.65;
+    position: relative;
+  }
+  .cta-section .btn-primary { position: relative; font-size: 1rem; padding: 1.1rem 3rem; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid #1f1f1f;
+    padding: 2.5rem 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; letter-spacing: 0.08em;
+  }
+  .footer-logo span { color: var(--orange); }
+  footer p { color: var(--text-muted); font-size: 0.8rem; }
+  .footer-links { display: flex; gap: 1.8rem; }
+  .footer-links a { color: var(--text-muted); text-decoration: none; font-size: 0.8rem; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--white); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: #333; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding: 7rem 1.5rem 4rem; }
+    .generator-panel { margin-left: 0; margin-top: 3rem; }
+    .features-grid, .plans, .testi-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    nav ul { display: none; }
+    .hero-stats { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">FORGE<span>FIT</span></div>
+  <ul>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How it Works</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#pricing" class="nav-cta">Start Free</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-text">
+    <div class="hero-tag">⚡ AI-Powered Training</div>
+    <h1>BUILD YOUR <em>PERFECT</em> WORKOUT</h1>
+    <p class="hero-sub">Tell us your goals, equipment, and time — our AI generates a custom training plan tailored to your body in seconds.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" id="heroBtn" onclick="document.querySelector('.generator-panel').scrollIntoView({behavior:'smooth'})">Generate Workout</button>
+      <button class="btn-ghost" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">See How It Works</button>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-num">50K+</div>
+        <div class="stat-label">Athletes</div>
+      </div>
+      <div>
+        <div class="stat-num">2M+</div>
+        <div class="stat-label">Workouts Generated</div>
+      </div>
+      <div>
+        <div class="stat-num">98%</div>
+        <div class="stat-label">Satisfaction</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERATOR PANEL -->
+  <div class="generator-panel">
+    <div class="panel-header">AI Workout Generator — Live</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Goal</label>
+        <select id="goal">
+          <option value="strength">Build Strength</option>
+          <option value="hypertrophy">Hypertrophy</option>
+          <option value="fat_loss">Fat Loss</option>
+          <option value="endurance">Endurance</option>
+          <option value="flexibility">Flexibility</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Experience</label>
+        <select id="level">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Equipment</label>
+        <select id="equipment">
+          <option value="full_gym">Full Gym</option>
+          <option value="dumbbells">Dumbbells Only</option>
+          <option value="bodyweight">Bodyweight</option>
+          <option value="barbell">Barbell + Rack</option>
+          <option value="bands">Resistance Bands</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Duration</label>
+        <select id="duration">
+          <option value="20">20 min</option>
+          <option value="30">30 min</option>
+          <option value="45" selected>45 min</option>
+          <option value="60">60 min</option>
+          <option value="90">90 min</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Focus Area</label>
+        <select id="focus">
+          <option value="full_body">Full Body</option>
+          <option value="upper">Upper Body</option>
+          <option value="lower">Lower Body</option>
+          <option value="push">Push</option>
+          <option value="pull">Pull</option>
+          <option value="core">Core</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Days / Week</label>
+        <select id="days">
+          <option value="2">2 days</option>
+          <option value="3" selected>3 days</option>
+          <option value="4">4 days</option>
+          <option value="5">5 days</option>
+          <option value="6">6 days</option>
+        </select>
+      </div>
+    </div>
+    <button class="generate-btn" onclick="generateWorkout()">⚡ GENERATE MY WORKOUT</button>
+
+    <div class="workout-result" id="workoutResult">
+      <div class="result-title" id="workoutTitle"></div>
+      <ul class="exercise-list" id="exerciseList"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="section-label">Why ForgeFit</div>
+  <div class="section-title">EVERYTHING YOU<br>NEED TO TRAIN</div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <span class="feature-icon">🤖</span>
+      <h3>AI Personalization</h3>
+      <p>Our engine analyzes your goals, body metrics, and history to craft workouts that adapt as you progress — not generic templates.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">⚡</span>
+      <h3>Instant Generation</h3>
+      <p>No waiting, no questionnaires. Get a full, periodized workout plan in under 3 seconds. Adjust on the fly anytime.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📈</span>
+      <h3>Progressive Overload</h3>
+      <p>ForgeFit auto-tracks your volume and intensity, intelligently increasing load week-over-week to guarantee continuous gains.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎯</span>
+      <h3>Goal-Specific Plans</h3>
+      <p>Whether you're cutting, bulking, or training for a race — the AI understands your objective and builds accordingly.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📱</span>
+      <h3>Works Anywhere</h3>
+      <p>Full gym, home, hotel room — input your equipment and get a workout that makes the most of what you have available.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🔥</span>
+      <h3>500+ Exercises</h3>
+      <p>A vast library of exercises with video demos, cue instructions, and alternatives. Never hit a plateau with the same routine.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how" id="how">
+  <div class="section-label">The Process</div>
+  <div class="section-title">HOW IT WORKS</div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <span class="step-icon">🎯</span>
+      <h3>Set Your Goal</h3>
+      <p>Tell us what you're training for — strength, aesthetics, endurance, or weight loss.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <span class="step-icon">🏋️</span>
+      <h3>Pick Equipment</h3>
+      <p>Select what's available to you. The AI adapts your plan to your actual resources.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <span class="step-icon">⚡</span>
+      <h3>Generate Plan</h3>
+      <p>Instantly receive a science-backed training plan with sets, reps, and rest periods.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <span class="step-icon">🔥</span>
+      <h3>Train & Evolve</h3>
+      <p>Log your sessions. The AI learns and continually refines your plan for maximum results.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div class="pricing-header">
+    <div class="section-label">Simple Pricing</div>
+    <div class="section-title">INVEST IN YOUR<br>BEST SELF</div>
+  </div>
+  <div class="toggle-wrapper">
+    <span>Monthly</span>
+    <div class="toggle" id="billingToggle" onclick="toggleBilling()"></div>
+    <span>Annual</span>
+    <span class="save-badge">Save 40%</span>
+  </div>
+
+  <div class="plans">
+    <!-- FREE -->
+    <div class="plan">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price"><sup>$</sup><span class="price-val">0</span></div>
+      <div class="plan-period">Forever free</div>
+      <div class="plan-desc">Perfect for exploring ForgeFit and building your first custom workout.</div>
+      <ul class="plan-features">
+        <li>5 workout generations / month</li>
+        <li>Bodyweight & dumbbell plans</li>
+        <li>Basic exercise library</li>
+        <li>3-day training programs</li>
+        <li class="no">Progress tracking</li>
+        <li class="no">Adaptive AI</li>
+        <li class="no">Nutrition guidance</li>
+      </ul>
+      <button class="plan-btn outline">Get Started Free</button>
+    </div>
+
+    <!-- PRO (FEATURED) -->
+    <div class="plan featured">
+      <div class="plan-badge">Most Popular</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price"><sup>$</sup><span class="price-val" data-monthly="19" data-annual="11">19</span></div>
+      <div class="plan-period">per month, billed <span class="billing-period">monthly</span></div>
+      <div class="plan-desc">For serious athletes who want personalized, progressive training with full AI capability.</div>
+      <ul class="plan-features">
+        <li>Unlimited workout generations</li>
+        <li>All equipment types</li>
+        <li>Full exercise library (500+)</li>
+        <li>6-day training programs</li>
+        <li>Progress tracking & analytics</li>
+        <li>Adaptive AI (learns your body)</li>
+        <li class="no">Nutrition guidance</li>
+      </ul>
+      <button class="plan-btn solid">Start 14-Day Free Trial</button>
+    </div>
+
+    <!-- ELITE -->
+    <div class="plan">
+      <div class="plan-name">Elite</div>
+      <div class="plan-price"><sup>$</sup><span class="price-val" data-monthly="39" data-annual="23">39</span></div>
+      <div class="plan-period">per month, billed <span class="billing-period">monthly</span></div>
+      <div class="plan-desc">For those who demand everything — AI coaching, nutrition, and priority support.</div>
+      <ul class="plan-features">
+        <li>Everything in Pro</li>
+        <li>AI Nutrition planner</li>
+        <li>Meal prep generator</li>
+        <li>Recovery & sleep optimization</li>
+        <li>1-on-1 AI coach sessions</li>
+        <li>Priority support (24/7)</li>
+        <li>Early access to new features</li>
+      </ul>
+      <button class="plan-btn outline">Start 14-Day Free Trial</button>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials">
+  <div class="section-label">Real Results</div>
+  <div class="section-title">ATHLETES LOVE<br>FORGEFIT</div>
+  <div class="testi-grid">
+    <div class="testi-card">
+      <div class="stars">★★★★★</div>
+      <p class="testi-text">"I've tried a dozen apps. ForgeFit is the first one that actually felt like it understood what I needed. My bench went up 30lbs in 3 months."</p>
+      <div class="testi-author">
+        <div class="avatar">MR</div>
+        <div>
+          <div class="author-name">Marcus R.</div>
+          <div class="author-role">Powerlifter, Pro Member</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="stars">★★★★★</div>
+      <p class="testi-text">"As a busy mom, I have 30 minutes max. The AI always builds me something that fits AND delivers results. I've lost 18 pounds since signing up."</p>
+      <div class="testi-author">
+        <div class="avatar">SL</div>
+        <div>
+          <div class="author-name">Sarah L.</div>
+          <div class="author-role">Home Athlete, Elite Member</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="stars">★★★★★</div>
+      <p class="testi-text">"The progressive overload feature is insane. It knows when to push me and when to back off. I finally feel like I have a real coach in my pocket."</p>
+      <div class="testi-author">
+        <div class="avatar">JK</div>
+        <div>
+          <div class="author-name">Jordan K.</div>
+          <div class="author-role">CrossFit Enthusiast, Pro Member</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>READY TO FORGE<br>YOUR <em style="color:var(--orange)">BEST</em> BODY?</h2>
+  <p>Join 50,000+ athletes already using ForgeFit to train smarter. Start free — no credit card required.</p>
+  <button class="btn-primary" id="ctaBtn">Start Free Today →</button>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">FORGE<span>FIT</span></div>
+  <p>© 2025 ForgeFit AI. All rights reserved.</p>
+  <div class="footer-links">
+    <a href="#" onclick="openFooterPage('Privacy Policy')">Privacy</a>
+    <a href="#" onclick="openFooterPage('Terms of Service')">Terms</a>
+    <a href="#" onclick="openFooterPage('Support Center')">Support</a>
+    <a href="#" onclick="openFooterPage('ForgeFit Blog')">Blog</a>
+  </div>
+</footer>
+
+<!-- MODAL OVERLAY -->
+<div id="modal" style="display:none; position:fixed; inset:0; z-index:999; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); align-items:center; justify-content:center;">
+  <div id="modalBox" style="background:#111; border:1px solid #2f2f2f; border-radius:6px; padding:2.5rem; max-width:440px; width:90%; position:relative; animation:fadeUp 0.3s ease both;">
+    <button onclick="closeModal()" style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#888; font-size:1.4rem; cursor:pointer; line-height:1;">×</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(80px); background:var(--orange); color:#000; padding:0.75rem 1.6rem; border-radius:3px; font-size:0.85rem; font-weight:500; letter-spacing:0.04em; z-index:9999; transition:transform 0.3s ease; pointer-events:none;"></div>
+
+<script>
+// WORKOUT GENERATOR
+const workouts = {
+  strength: {
+    full_body: ["Barbell Back Squat", "Bench Press", "Deadlift", "Overhead Press", "Barbell Row", "Romanian Deadlift"],
+    upper: ["Bench Press", "Incline DB Press", "Overhead Press", "Weighted Pull-ups", "Barbell Row", "Face Pulls"],
+    lower: ["Back Squat", "Deadlift", "Bulgarian Split Squat", "Leg Press", "Nordic Curls", "Hip Thrust"],
+    push: ["Bench Press", "Overhead Press", "Incline Press", "Dips (Weighted)", "Cable Lateral Raise", "Tricep Pushdown"],
+    pull: ["Deadlift", "Weighted Pull-ups", "Barbell Row", "Face Pulls", "Hammer Curls", "Rear Delt Fly"],
+    core: ["Weighted Plank", "Ab Wheel Rollout", "Hanging Leg Raise", "Cable Crunch", "Pallof Press", "Dragon Flag"],
+  },
+  hypertrophy: {
+    full_body: ["DB Incline Press", "Cable Row", "Leg Press", "Lat Pulldown", "Leg Curl", "Lateral Raises"],
+    upper: ["Machine Chest Fly", "Cable Crossover", "DB Shoulder Press", "Preacher Curl", "Skull Crushers", "Rear Delt Machine"],
+    lower: ["Leg Press", "Hack Squat", "Leg Extension", "Lying Leg Curl", "Standing Calf Raise", "Hip Abductor"],
+    push: ["Smith Machine Press", "Cable Fly", "Lateral Raise Machine", "Overhead Cable Extension", "DB Front Raise", "Tricep Dip Machine"],
+    pull: ["Lat Pulldown (Wide)", "Seated Cable Row", "DB Pullovers", "Incline DB Curl", "Cable Face Pull", "Single Arm Row"],
+    core: ["Cable Crunch", "Decline Sit-ups", "Hanging Knee Raise", "Russian Twists", "Plank", "Bicycle Crunches"],
+  },
+  fat_loss: {
+    full_body: ["Burpees", "Squat Jumps", "Mountain Climbers", "KB Swings", "Box Jumps", "Battle Ropes"],
+    upper: ["Push-ups", "DB Snatch", "Renegade Rows", "Arnold Press", "Tricep Dips", "Inverted Rows"],
+    lower: ["Jump Squats", "Walking Lunges", "Step-ups", "Sumo Squats", "Glute Bridges", "Lateral Jumps"],
+    push: ["Explosive Push-ups", "DB Push Press", "Lateral Raise", "Tricep Push-ups", "Overhead Pass", "Chest Pass Throw"],
+    pull: ["Pull-ups", "KB Row", "TRX Row", "Band Pull-Apart", "Chin-ups", "Bent Over Row"],
+    core: ["Plank Jacks", "Bicycle Crunches", "V-ups", "Flutter Kicks", "Mountain Climbers", "Hollow Body Hold"],
+  },
+  endurance: {
+    full_body: ["Circuit: Squat + Press", "Lunge + Curl", "Step-up + Row", "Push-up + T-Rotation", "KB Complex", "TRX Circuit"],
+    upper: ["High Rep Push-ups", "Band Rows", "Shoulder Circuit", "TRX Rows", "Resistance Band Pull-Apart", "Wall Sit + Curl"],
+    lower: ["20-Rep Squats", "Walking Lunges", "Step-ups", "Jump Rope", "Stair Climbs", "Sled Push"],
+    push: ["100 Push-up Challenge", "Pike Push-ups", "Dip Endurance", "DB Press Circuit", "Band Press", "Plyometric Push-ups"],
+    pull: ["Pull-up Ladder", "TRX Row Circuit", "Band Pull Circuit", "Grip Training", "Rowing Machine", "Chin-up Holds"],
+    core: ["Plank Progressions", "Dead Bug", "Bird Dog", "Side Plank Hold", "Hollow Body", "L-Sit Practice"],
+  },
+  flexibility: {
+    full_body: ["Sun Salutation Flow", "Deep Squat Hold", "Hip Circle Flow", "Shoulder Flow", "Spinal Wave", "Full Body Stretch"],
+    upper: ["Chest Opener Stretch", "Lat Stretch", "Thoracic Extension", "Shoulder CARs", "Wrist Circles", "Neck Release"],
+    lower: ["Hip Flexor Lunge", "Hamstring Flow", "Pigeon Pose", "Cossack Squats", "Ankle Mobility", "Couch Stretch"],
+    push: ["Pec Stretch", "Anterior Shoulder", "Tricep Overhead Stretch", "Door Frame Stretch", "Wrist Flexor Stretch", "Foam Roll Chest"],
+    pull: ["Lat Stretch Hang", "Rear Shoulder Stretch", "Bicep Wall Stretch", "Band Dislocates", "T-Spine Rotation", "Foam Roll Back"],
+    core: ["Cat-Cow", "Child's Pose", "Spinal Twist", "Cobra Pose", "Supported Bridge", "90/90 Hip Stretch"],
+  },
+};
+
+const reps = {
+  strength: { beginner: "3×5", intermediate: "5×3", advanced: "5×5" },
+  hypertrophy: { beginner: "3×12", intermediate: "4×10", advanced: "5×8" },
+  fat_loss: { beginner: "3×15", intermediate: "4×15", advanced: "5×20" },
+  endurance: { beginner: "2×20", intermediate: "3×20", advanced: "4×25" },
+  flexibility: { beginner: "3×30s hold", intermediate: "3×45s hold", advanced: "4×60s hold" },
+};
+
+function generateWorkout() {
+  const goal = document.getElementById('goal').value;
+  const level = document.getElementById('level').value;
+  const focus = document.getElementById('focus').value;
+  const duration = document.getElementById('duration').value;
+
+  const exercises = workouts[goal][focus] || workouts[goal]['full_body'];
+  const setRep = reps[goal][level];
+  const count = duration <= 30 ? 4 : duration <= 45 ? 5 : 6;
+
+  const goalLabels = {strength:'Strength', hypertrophy:'Hypertrophy', fat_loss:'Fat Loss', endurance:'Endurance', flexibility:'Flexibility'};
+  const focusLabels = {full_body:'Full Body',upper:'Upper Body',lower:'Lower Body',push:'Push',pull:'Pull',core:'Core'};
+
+  document.getElementById('workoutTitle').textContent =
+    `${goalLabels[goal]} — ${focusLabels[focus]} (${duration} min)`;
+
+  const list = document.getElementById('exerciseList');
+  list.innerHTML = '';
+  exercises.slice(0, count).forEach(ex => {
+    const li = document.createElement('li');
+    li.className = 'exercise-item';
+    li.innerHTML = `<span>${ex}</span><span>${setRep}</span>`;
+    list.appendChild(li);
+  });
+
+  const result = document.getElementById('workoutResult');
+  result.classList.add('active');
+}
+
+// BILLING TOGGLE
+let isAnnual = false;
+function toggleBilling() {
+  isAnnual = !isAnnual;
+  document.getElementById('billingToggle').classList.toggle('on', isAnnual);
+  document.querySelectorAll('.price-val[data-monthly]').forEach(el => {
+    el.textContent = isAnnual ? el.dataset.annual : el.dataset.monthly;
+  });
+  document.querySelectorAll('.billing-period').forEach(el => {
+    el.textContent = isAnnual ? 'annually' : 'monthly';
+  });
+}
+
+// Animate on scroll
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.style.animation = 'fadeUp 0.6s ease both';
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.feature-card, .step, .plan, .testi-card').forEach(el => {
+  el.style.opacity = '0';
+  observer.observe(el);
+});
+
+// ── MODAL ──────────────────────────────────────────────
+const modal = document.getElementById('modal');
+const modalContent = document.getElementById('modalContent');
+
+function openModal(html) {
+  modalContent.innerHTML = html;
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  modal.style.display = 'none';
+  document.body.style.overflow = '';
+}
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ── TOAST ──────────────────────────────────────────────
+const toast = document.getElementById('toast');
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.style.transform = 'translateX(-50%) translateY(0)';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.transform = 'translateX(-50%) translateY(80px)'; }, 2800);
+}
+
+// ── SIGN UP MODAL ──────────────────────────────────────
+function openSignup(planName = 'Starter') {
+  const isFree = planName === 'Starter';
+  openModal(`
+    <div style="text-align:center; margin-bottom:1.8rem;">
+      <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--orange); margin-bottom:0.5rem;">Get Started</div>
+      <div style="font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:0.05em;">${isFree ? 'CREATE FREE ACCOUNT' : 'START ' + planName.toUpperCase() + ' TRIAL'}</div>
+      ${!isFree ? `<div style="font-size:0.8rem; color:#888; margin-top:0.3rem;">14 days free · No credit card required</div>` : ''}
+    </div>
+    <div style="display:flex; flex-direction:column; gap:0.9rem;">
+      <div>
+        <label style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#888;">Full Name</label>
+        <input id="su-name" type="text" placeholder="Alex Johnson" style="width:100%; margin-top:0.3rem; background:#0a0a0a; border:1px solid #333; color:#f5f0e8; padding:0.7rem 0.9rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; border-radius:2px; outline:none;" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='#333'">
+      </div>
+      <div>
+        <label style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#888;">Email Address</label>
+        <input id="su-email" type="email" placeholder="alex@email.com" style="width:100%; margin-top:0.3rem; background:#0a0a0a; border:1px solid #333; color:#f5f0e8; padding:0.7rem 0.9rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; border-radius:2px; outline:none;" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='#333'">
+      </div>
+      <div>
+        <label style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#888;">Password</label>
+        <input id="su-pass" type="password" placeholder="Min. 8 characters" style="width:100%; margin-top:0.3rem; background:#0a0a0a; border:1px solid #333; color:#f5f0e8; padding:0.7rem 0.9rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; border-radius:2px; outline:none;" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='#333'">
+      </div>
+    </div>
+    <button onclick="handleSignup('${planName}')" style="width:100%; margin-top:1.4rem; background:var(--orange); color:#0a0a0a; border:none; padding:1rem; font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:0.1em; border-radius:2px; cursor:pointer;" onmouseover="this.style.background='#c83710'; this.style.color='#fff'" onmouseout="this.style.background='var(--orange)'; this.style.color='#0a0a0a'">
+      ${isFree ? 'CREATE ACCOUNT' : 'START FREE TRIAL'}
+    </button>
+    <p style="text-align:center; font-size:0.75rem; color:#666; margin-top:1rem;">Already have an account? <a href="#" onclick="openLogin()" style="color:var(--orange); text-decoration:none;">Sign in</a></p>
+  `);
+}
+
+function handleSignup(plan) {
+  const name = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass = document.getElementById('su-pass').value;
+  if (!name || !email || !pass) { showToast('⚠️ Please fill in all fields'); return; }
+  if (!email.includes('@')) { showToast('⚠️ Enter a valid email'); return; }
+  if (pass.length < 8) { showToast('⚠️ Password must be 8+ characters'); return; }
+  closeModal();
+  showToast(`🔥 Welcome to ForgeFit${plan !== 'Starter' ? ' ' + plan : ''}!`);
+}
+
+// ── LOGIN MODAL ────────────────────────────────────────
+function openLogin() {
+  openModal(`
+    <div style="text-align:center; margin-bottom:1.8rem;">
+      <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--orange); margin-bottom:0.5rem;">Welcome Back</div>
+      <div style="font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:0.05em;">SIGN IN TO FORGEFIT</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:0.9rem;">
+      <div>
+        <label style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#888;">Email</label>
+        <input type="email" placeholder="your@email.com" style="width:100%; margin-top:0.3rem; background:#0a0a0a; border:1px solid #333; color:#f5f0e8; padding:0.7rem 0.9rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; border-radius:2px; outline:none;" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='#333'">
+      </div>
+      <div>
+        <label style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#888;">Password</label>
+        <input type="password" placeholder="Your password" style="width:100%; margin-top:0.3rem; background:#0a0a0a; border:1px solid #333; color:#f5f0e8; padding:0.7rem 0.9rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; border-radius:2px; outline:none;" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='#333'">
+      </div>
+    </div>
+    <button onclick="closeModal(); showToast('✅ Signed in successfully!')" style="width:100%; margin-top:1.4rem; background:var(--orange); color:#0a0a0a; border:none; padding:1rem; font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:0.1em; border-radius:2px; cursor:pointer;" onmouseover="this.style.background='#c83710'; this.style.color='#fff'" onmouseout="this.style.background='var(--orange)'; this.style.color='#0a0a0a'">
+      SIGN IN
+    </button>
+    <p style="text-align:center; font-size:0.75rem; color:#666; margin-top:1rem;">No account? <a href="#" onclick="openSignup()" style="color:var(--orange); text-decoration:none;">Create one free</a></p>
+  `);
+}
+
+// ── CONTACT / SUPPORT MODAL ────────────────────────────
+function openSupport() {
+  openModal(`
+    <div style="text-align:center; margin-bottom:1.8rem;">
+      <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--orange); margin-bottom:0.5rem;">We're Here</div>
+      <div style="font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:0.05em;">CONTACT SUPPORT</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:0.9rem;">
+      <div>
+        <label style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#888;">Your Email</label>
+        <input type="email" placeholder="your@email.com" style="width:100%; margin-top:0.3rem; background:#0a0a0a; border:1px solid #333; color:#f5f0e8; padding:0.7rem 0.9rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; border-radius:2px; outline:none;" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='#333'">
+      </div>
+      <div>
+        <label style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#888;">Message</label>
+        <textarea placeholder="How can we help?" rows="4" style="width:100%; margin-top:0.3rem; background:#0a0a0a; border:1px solid #333; color:#f5f0e8; padding:0.7rem 0.9rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; border-radius:2px; outline:none; resize:vertical;" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='#333'"></textarea>
+      </div>
+    </div>
+    <button onclick="closeModal(); showToast('📨 Message sent! We'll reply within 24h')" style="width:100%; margin-top:1.4rem; background:var(--orange); color:#0a0a0a; border:none; padding:1rem; font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:0.1em; border-radius:2px; cursor:pointer;" onmouseover="this.style.background='#c83710'; this.style.color='#fff'" onmouseout="this.style.background='var(--orange)'; this.style.color='#0a0a0a'">
+      SEND MESSAGE
+    </button>
+  `);
+}
+
+// ── FOOTER PAGES ───────────────────────────────────────
+function openFooterPage(title) {
+  const content = {
+    'Privacy Policy': 'Your data is encrypted and never sold to third parties. We collect only what's needed to personalize your workouts. You can request data deletion at any time.',
+    'Terms of Service': 'By using ForgeFit, you agree to use the platform for personal fitness purposes only. Subscriptions auto-renew and can be cancelled anytime. Results may vary.',
+    'Support Center': null,
+    'ForgeFit Blog': 'Our blog covers training science, nutrition, recovery, and athlete spotlights. New articles every Tuesday and Friday.'
+  };
+  if (title === 'Support Center') { openSupport(); return; }
+  openModal(`
+    <div style="margin-bottom:1.2rem;">
+      <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--orange); margin-bottom:0.4rem;">ForgeFit</div>
+      <div style="font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:0.05em;">${title.toUpperCase()}</div>
+    </div>
+    <p style="color:#aaa; font-size:0.9rem; line-height:1.75;">${content[title]}</p>
+    <button onclick="closeModal()" style="margin-top:1.8rem; background:transparent; border:1px solid #333; color:#f5f0e8; padding:0.7rem 1.8rem; font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:0.08em; border-radius:2px; cursor:pointer;" onmouseover="this.style.borderColor='#fff'" onmouseout="this.style.borderColor='#333'">CLOSE</button>
+  `);
+}
+
+// ── WIRE UP ALL BUTTONS ────────────────────────────────
+// Nav
+document.querySelector('.nav-cta').addEventListener('click', e => { e.preventDefault(); openSignup(); });
+
+// Hero buttons (onclick already handles these, no need to double-bind)
+
+// Plan buttons
+document.querySelectorAll('.plan-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const planName = btn.closest('.plan').querySelector('.plan-name').textContent.trim();
+    openSignup(planName);
+  });
+});
+
+// CTA section button
+document.getElementById('ctaBtn').addEventListener('click', () => openSignup());
+
+// Footer links
+document.querySelectorAll('.footer-links a').forEach(a => {
+  a.addEventListener('click', e => e.preventDefault());
+});
+</script>
+</body>
+</html>
